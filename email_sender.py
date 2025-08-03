@@ -1,252 +1,181 @@
-#!/usr/bin/env python3
-"""
-Email Sender Module
-Handles all email functionality for the flight price monitor.
-"""
+# examples.py - How to use the email service in your other code
 
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
-from email.mime.base import MIMEBase
-from email import encoders
-import logging
-from dataclasses import dataclass
-from typing import Optional, List
-import os
+from email_service import EmailService, send_report_file, send_report_content
 
-@dataclass
-class EmailConfig:
-    """Email configuration"""
-    smtp_server: str
-    smtp_port: int
-    smtp_user: str
-    smtp_password: str
-    to_email: str
-    enabled: bool = True
+# Method 1: Simple one-liner functions
+def example_simple_usage():
+    """Simple usage with convenience functions"""
+    
+    # Send a file directly
+    success = send_report_file(
+            file_path="logs/report.txt",
+        recipient_email="johnx35753@gmail.com",
+        subject="Flight ticket search result",
+        additional_message="Here are your latest flight search results:"
+    )
+    
+    if success:
+        print("✅ Report sent successfully!")
+    else:
+        print("❌ Failed to send report")
 
-class EmailSender:
-    def __init__(self, config: EmailConfig):
-        self.config = config
-        self.logger = logging.getLogger(__name__)
+# Method 2: Send content directly (without file)
+def example_send_content():
+    """Send report content without saving to file first"""
+    
+    # Your flight search results as a string
+    search_results = """
+Flight Search Results - 2025-08-03
 
-    def send_email(self, subject: str, body: str, attachments: Optional[List[str]] = None) -> bool:
-        """
-        Send email with optional attachments
+Route: New York (JFK) → Los Angeles (LAX)
+Date: 2025-08-15
+
+Found Flights:
+1. American Airlines AA123 - $299 (Departure: 08:00, Arrival: 11:30)
+2. Delta Airlines DL456 - $315 (Departure: 14:20, Arrival: 17:50)
+3. JetBlue B6789 - $289 (Departure: 19:45, Arrival: 23:15)
+
+Best Deal: JetBlue B6789 - $289
+    """
+    
+    success = send_report_content(
+            report_content=search_results,
+        recipient_email="johnx35753@gmail.com",
+        subject="Flight ticket search result - NYC to LAX",
+        additional_message="Great news! We found some excellent flight deals for you:"
+    )
+    
+    return success
+
+# Method 3: Advanced usage with EmailService class
+def example_advanced_usage():
+    """Advanced usage with EmailService class for multiple operations"""
+    
+    # Create email service instance (reusable)
+    email_service = EmailService(
+            sender_email="flightticketmonitor@tianshen.store",
+        sender_name="Flight Ticket Monitor"
+    )
+    
+    # Check if service is available
+    if not email_service.is_available():
+        print("❌ Email service not available")
+        return False
+    
+    # Send to single recipient
+    success1 = email_service.send_text_file(
+            file_path="logs/report.txt",
+        recipient_email="johnx35753@gmail.com",
+        subject="Flight ticket search result"
+    )
+    
+    # Send to multiple recipients
+    recipients = [
+            "johnx35753@gmail.com",
+        "user2@example.com",
+        "user3@example.com"
+    ]
+    
+    results = email_service.send_to_multiple(
+            file_path="logs/report.txt",
+        recipient_emails=recipients,
+        subject="Flight ticket search result",
+        additional_message="Weekly flight deals report:"
+    )
+    
+    # Check results
+    for email, success in results.items():
+        status = "✅ Success" if success else "❌ Failed"
+        print(f"{status}: {email}")
+    
+    return all(results.values())
+
+# Method 4: Integration with your flight search process
+def flight_search_and_notify(search_params, recipient_email):
+    """Example of how to integrate with your flight search process"""
+    
+    # Your flight search logic here
+    # search_results = your_flight_search_function(search_params)
+    
+    # For demonstration, using mock data
+    search_results = f"""
+Flight Search Results - {search_params.get('date', 'Today')}
+
+Route: {search_params.get('from', 'Unknown')} → {search_params.get('to', 'Unknown')}
+Passengers: {search_params.get('passengers', 1)}
+
+Search completed successfully!
+Found {search_params.get('found_flights', 5)} flights.
+    """
+    
+    # Send the results
+    success = send_report_content(
+            report_content=search_results,
+        recipient_email=recipient_email,
+        subject=f"Flight Search: {search_params.get('from')} → {search_params.get('to')}",
+        additional_message="Your flight search has completed!"
+    )
+    
+    return success
+
+# Method 5: Error handling example
+def example_with_error_handling():
+    """Example with proper error handling"""
+    
+    try:
+        email_service = EmailService()
         
-        Args:
-            subject: Email subject line
-            body: Email body text
-            attachments: List of file paths to attach (optional)
-            
-        Returns:
-            bool: True if email sent successfully, False otherwise
-        """
-        if not self.config.enabled:
-            self.logger.info("Email sending is disabled in configuration")
-            return True  # Return True to not break the flow
+        if not email_service.is_available():
+            raise Exception("SMTP server not available")
         
-        try:
-            # Create message
-            msg = MIMEMultipart()
-            msg['From'] = self.config.smtp_user
-            msg['To'] = self.config.to_email
-            msg['Subject'] = subject
-            
-            # Add body
-            msg.attach(MIMEText(body, 'plain'))
-            
-            # Add attachments if provided
-            if attachments:
-                for file_path in attachments:
-                    if os.path.exists(file_path):
-                        self._attach_file(msg, file_path)
-                    else:
-                        self.logger.warning(f"Attachment file not found: {file_path}")
-            
-            # Send email
-            with smtplib.SMTP(self.config.smtp_server, self.config.smtp_port) as server:
-                server.starttls()
-                server.login(self.config.smtp_user, self.config.smtp_password)
-                
-                text = msg.as_string()
-                server.sendmail(self.config.smtp_user, self.config.to_email, text)
-            
-            self.logger.info(f"Email sent successfully to {self.config.to_email}")
-            self.logger.debug(f"Email subject: {subject}")
-            return True
-            
-        except smtplib.SMTPAuthenticationError as e:
-            self.logger.error(f"SMTP authentication failed: {e}")
-            self.logger.error("Check your email credentials and app password")
-            return False
-            
-        except smtplib.SMTPRecipientsRefused as e:
-            self.logger.error(f"Recipient email refused: {e}")
-            self.logger.error("Check the recipient email address")
-            return False
-            
-        except smtplib.SMTPServerDisconnected as e:
-            self.logger.error(f"SMTP server disconnected: {e}")
-            return False
-            
-        except Exception as e:
-            self.logger.error(f"Failed to send email: {e}")
-            return False
-
-    def _attach_file(self, msg: MIMEMultipart, file_path: str):
-        """Attach a file to the email message"""
-        try:
-            with open(file_path, "rb") as attachment:
-                part = MIMEBase('application', 'octet-stream')
-                part.set_payload(attachment.read())
-            
-            encoders.encode_base64(part)
-            
-            filename = os.path.basename(file_path)
-            part.add_header(
-                    'Content-Disposition',
-                f'attachment; filename= {filename}',
-            )
-            
-            msg.attach(part)
-            self.logger.debug(f"Attached file: {filename}")
-            
-        except Exception as e:
-            self.logger.error(f"Failed to attach file {file_path}: {e}")
-
-    def send_html_email(self, subject: str, html_body: str, text_body: Optional[str] = None) -> bool:
-        """
-        Send HTML email with optional plain text fallback
-        
-        Args:
-            subject: Email subject line
-            html_body: HTML formatted email body
-            text_body: Plain text fallback (optional)
-            
-        Returns:
-            bool: True if email sent successfully, False otherwise
-        """
-        if not self.config.enabled:
-            self.logger.info("Email sending is disabled in configuration")
-            return True
-        
-        try:
-            msg = MIMEMultipart('alternative')
-            msg['From'] = self.config.smtp_user
-            msg['To'] = self.config.to_email
-            msg['Subject'] = subject
-            
-            # Add plain text version if provided
-            if text_body:
-                part1 = MIMEText(text_body, 'plain')
-                msg.attach(part1)
-            
-            # Add HTML version
-            part2 = MIMEText(html_body, 'html')
-            msg.attach(part2)
-            
-            # Send email
-            with smtplib.SMTP(self.config.smtp_server, self.config.smtp_port) as server:
-                server.starttls()
-                server.login(self.config.smtp_user, self.config.smtp_password)
-                
-                text = msg.as_string()
-                server.sendmail(self.config.smtp_user, self.config.to_email, text)
-            
-            self.logger.info(f"HTML email sent successfully to {self.config.to_email}")
-            return True
-            
-        except Exception as e:
-            self.logger.error(f"Failed to send HTML email: {e}")
-            return False
-
-    def test_connection(self) -> bool:
-        """
-        Test email connection and authentication
-        
-        Returns:
-            bool: True if connection successful, False otherwise
-        """
-        if not self.config.enabled:
-            self.logger.info("Email is disabled - skipping connection test")
-            return True
-        
-        try:
-            with smtplib.SMTP(self.config.smtp_server, self.config.smtp_port) as server:
-                server.starttls()
-                server.login(self.config.smtp_user, self.config.smtp_password)
-            
-            self.logger.info("Email connection test successful")
-            return True
-            
-        except smtplib.SMTPAuthenticationError:
-            self.logger.error("Email authentication failed - check credentials")
-            return False
-            
-        except Exception as e:
-            self.logger.error(f"Email connection test failed: {e}")
-            return False
-
-    def send_test_email(self) -> bool:
-        """Send a test email to verify configuration"""
-        if not self.config.enabled:
-            self.logger.info("Email is disabled - skipping test email")
-            return True
-        
-        subject = "Flight Price Monitor - Test Email"
-        body = """
-This is a test email from your Flight Price Monitor.
-
-If you receive this email, your email configuration is working correctly!
-
-Configuration Details:
-- SMTP Server: {smtp_server}:{smtp_port}
-- From: {from_email}
-- To: {to_email}
-
-You can now run the flight price monitor with confidence.
-        """.format(
-                smtp_server=self.config.smtp_server,
-            smtp_port=self.config.smtp_port,
-            from_email=self.config.smtp_user,
-            to_email=self.config.to_email
+        success = email_service.send_text_file(
+                file_path="logs/report.txt",
+            recipient_email="johnx35753@gmail.com"
         )
         
-        return self.send_email(subject, body)
-
-def create_email_sender_from_dict(email_config: dict) -> EmailSender:
-    """Create EmailSender from dictionary configuration"""
-    config = EmailConfig(**email_config)
-    return EmailSender(config)
-
-# Example usage and testing
-if __name__ == "__main__":
-    # Configure logging for standalone testing
-    logging.basicConfig(
-            level=logging.INFO,
-        format='%(asctime)s - %(levelname)s - %(message)s'
-    )
-    
-    # Example configuration for testing
-    test_config = EmailConfig(
-            smtp_server="smtp.gmail.com",
-        smtp_port=587,
-        smtp_user="your_email@gmail.com",
-        smtp_password="your_app_password",
-        to_email="recipient@gmail.com",
-        enabled=True  # Set to False to disable email
-    )
-    
-    sender = EmailSender(test_config)
-    
-    # Test connection
-    if sender.test_connection():
-        print("✅ Email connection successful")
+        if not success:
+            raise Exception("Failed to send email")
+            
+        print("✅ Email sent successfully!")
+        return True
         
-        # Send test email
-        if sender.send_test_email():
-            print("✅ Test email sent successfully")
-        else:
-            print("❌ Failed to send test email")
-    else:
-        print("❌ Email connection failed")
+    except FileNotFoundError:
+        print("❌ Report file not found")
+        return False
+    except Exception as e:
+        print(f"❌ Error: {e}")
+        return False
+
+if __name__ == "__main__":
+    print("=== Email Service Usage Examples ===\n")
+    
+    # Example 1: Simple file sending
+    print("1. Simple file sending:")
+    example_simple_usage()
+    print()
+    
+    # Example 2: Send content directly
+    print("2. Send content directly:")
+    example_send_content()
+    print()
+    
+    # Example 3: Advanced usage
+    print("3. Advanced usage:")
+    example_advanced_usage()
+    print()
+    
+    # Example 4: Integration example
+    print("4. Integration with flight search:")
+    search_params = {
+            'from': 'NYC',
+        'to': 'LAX', 
+        'date': '2025-08-15',
+        'passengers': 2,
+        'found_flights': 8
+    }
+    flight_search_and_notify(search_params, "johnx35753@gmail.com")
+    print()
+    
+    # Example 5: Error handling
+    print("5. With error handling:")
+    example_with_error_handling()
