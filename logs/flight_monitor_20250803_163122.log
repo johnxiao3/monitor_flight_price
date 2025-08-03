@@ -1,0 +1,16 @@
+2025-08-03 16:31:22,525 - INFO - Flight Price Monitor started - Log file: logs/flight_monitor_20250803_163122.log
+2025-08-03 16:31:22,526 - INFO - Starting 4-month flight price analysis
+2025-08-03 16:31:22,526 - INFO - Processing August 2025 (2025-08-07 to 2025-08-21)
+2025-08-03 16:31:22,526 - INFO - Fetching data for 2025-08-07 to 2025-08-21
+2025-08-03 16:31:24,525 - INFO - Waiting 11.5 seconds before next request...
+2025-08-03 16:31:36,032 - INFO - Processing September 2025 (2025-09-07 to 2025-09-21)
+2025-08-03 16:31:36,033 - INFO - Fetching data for 2025-09-07 to 2025-09-21
+2025-08-03 16:31:38,332 - INFO - Waiting 11.5 seconds before next request...
+2025-08-03 16:31:49,843 - INFO - Processing October 2025 (2025-10-07 to 2025-10-21)
+2025-08-03 16:31:49,844 - INFO - Fetching data for 2025-10-07 to 2025-10-21
+2025-08-03 16:31:51,973 - INFO - Waiting 11.5 seconds before next request...
+2025-08-03 16:32:03,485 - INFO - Processing November 2025 (2025-11-07 to 2025-11-21)
+2025-08-03 16:32:03,486 - INFO - Fetching data for 2025-11-07 to 2025-11-21
+2025-08-03 16:32:05,670 - INFO - Waiting 11.5 seconds before next request...
+2025-08-03 16:32:17,185 - INFO - Summary saved to: logs/flight_summary_20250803_163217.txt
+2025-08-03 16:32:17,185 - INFO - 4-month analysis completed successfully

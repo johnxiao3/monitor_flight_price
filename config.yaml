@@ -1,0 +1,38 @@
+# Flight Price Monitor Configuration - Email Disabled Example
+# This example shows how to disable email sending
+
+flight:
+  origin: MSP          # Seattle-Tacoma International
+  destination: SEL     # Shanghai Pudong International
+  trip_length: 14      # Trip duration in days (2 weeks)
+  adults: 1           # Number of adult passengers
+
+email:
+  # Email settings (required even when disabled, but won't be used)
+  smtp_server: smtp.gmail.com
+  smtp_port: 587
+  smtp_user: dummy@gmail.com
+  smtp_password: dummy_password
+  to_email: dummy@gmail.com
+  enabled: false      # <<<< SET THIS TO FALSE TO DISABLE EMAIL
+
+schedule:
+  check_times:
+    - "08:00"    # 8:00 AM
+    - "14:00"    # 2:00 PM  
+    - "20:00"    # 8:00 PM
+  weekly_summary_time: "09:00"
+  weekly_summary_day: sunday
+
+scraping:
+  use_mock_data_only: false    # Use mock data for testing
+  min_delay: 8
+  max_delay: 15
+  request_timeout: 15
+
+# When email is disabled:
+# - No emails will be sent
+# - Email credentials are ignored (can be dummy values)
+# - Price data is still collected and logged
+# - Summaries are still generated (viewable with --summary command)
+# - All other functionality works normally[201~]]
